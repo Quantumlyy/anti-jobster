@@ -1,20 +1,22 @@
-import Image from "next/image";
+import { Button } from "./ui/button";
 import {
-  ArrowLeft, ArrowRight, ArrowUp, Banknote, Bookmark, BriefcaseBusiness, Building2,
-  CalendarDays, Check, ChevronRight, CircleCheck, Clock3, ExternalLink, FileText,
-  MapPin, Snowflake, Sparkles, X,
+  ArrowLeft, ArrowRight, Banknote, Bookmark, BriefcaseBusiness, Building2,
+  CalendarDays, Check, ChevronLeft, ChevronRight, Circle, ExternalLink,
+  FileText, Heart, MapPin, Maximize2, Sparkles, Undo2, X,
 } from "lucide-react";
 import type { Card, Match, Role } from "@/lib/jobster";
-import { CompanyMark, Portrait } from "./Identity";
+import { CompanyMark, Motif, Portrait } from "./Identity";
 import { Modal } from "./Controls";
 
 const euro = new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
-export function salary({ salaryMin: min, salaryMax: max }: Card["job"] | Card["candidate"]) {
+export function salary({ salaryMin: min, salaryMax: max }: Card["job"] | Card["candidate"], compact = false) {
+  const amount = (value: number) => compact && value >= 1000 && value % 1000 === 0
+    ? `€${value / 1000}k` : euro.format(value);
   if (!min && !max) return "Negotiable";
-  if (!min) return `Up to ${euro.format(max)}`;
-  if (!max) return `From ${euro.format(min)}`;
-  return min === max ? euro.format(min) : `${euro.format(min)} – ${euro.format(max)}`;
+  if (!min) return `Up to ${amount(max)}`;
+  if (!max) return `From ${amount(min)}`;
+  return min === max ? amount(min) : `${amount(min)} – ${amount(max)}`;
 }
 
 export function labelFor(card: Card, role: Role) {
@@ -30,104 +32,69 @@ export function Tags({ values }: { values: string[] }) {
   return <div className="tags">{values.map(value => <span key={value}>{value}</span>)}</div>;
 }
 
-function Facts({ card, role }: { card: Card; role: Role }) {
-  const { job, candidate } = card;
-  const jobView = role === "seeker";
-  const subject = jobView ? job : candidate;
-  return (
-    <div className="facts">
-      <div>
-        {subject.location && <span><MapPin />{subject.location}</span>}
-        {jobView ? <>
-          <span><Building2 />{job.workMode}</span>
-          <span><BriefcaseBusiness />{job.jobType}</span>
-        </> : <>
-          {candidate.availability && <span><CalendarDays />{candidate.availability}</span>}
-          {candidate.workModes.length > 0 && <span><Building2 />{candidate.workModes.join(" · ")}</span>}
-        </>}
-      </div>
-      <span className="pay"><Banknote />{salary(subject)}{!!(subject.salaryMin || subject.salaryMax) && " / year"}</span>
-    </div>
-  );
-}
-
-export type CardActions = {
-  role: Role;
-  busy: boolean;
-  onSave: (card: Card) => void;
-  onDetails: (card: Card) => void;
+type Save = { busy: boolean; onSave: (card: Card) => void };
+export type CardActions = Save & {
   onDecide: (card: Card, decision: "pass" | "interested") => void;
+  onExpand?: () => void;
+  onUndo?: () => void;
 };
 
-export function BookmarkButton({ card, busy, onSave }: Pick<CardActions, "onSave" | "busy"> & { card: Card }) {
+function BookmarkButton({ card, busy, onSave }: Save & { card: Card }) {
+  const label = card.saved ? "Remove from saved" : "Save for later";
   return (
-    <button className="icon-button bookmark" aria-label={card.saved ? "Remove from saved" : "Save for later"}
-      title={card.saved ? "Remove from saved" : "Save for later"} aria-pressed={card.saved}
+    <button className="icon-button bookmark" aria-label={label} title={label} aria-pressed={card.saved}
       disabled={busy} onClick={() => onSave(card)}>
       <Bookmark fill={card.saved ? "currentColor" : "none"} />
     </button>
   );
 }
 
-function Decisions({ card, busy, onDetails, onDecide, inDialog }: CardActions & { card: Card; inDialog?: boolean }) {
+export function ResultRow({ card, role, selected, onSelect, ...save }: Save & {
+  card: Card; role: Role; selected: boolean; onSelect: () => void;
+}) {
+  const { job, candidate, recruiter, sharedSkills } = card;
+  const seeker = role === "seeker";
+  const subject = seeker ? job : candidate;
+  const total = job.skills.length;
   return (
-    <div className="decisions">
-      <button className="button pass" disabled={busy} onClick={() => onDecide(card, "pass")}><X />Pass</button>
-      {!inDialog && <button className="button details" onClick={() => onDetails(card)}><FileText />Details</button>}
-      <button className="button primary" disabled={busy} onClick={() => onDecide(card, "interested")}><Check />Interested</button>
-      {!inDialog && <div className="keys" aria-hidden="true">
-        <kbd><ArrowLeft /></kbd><kbd><ArrowUp /></kbd><kbd><ArrowRight /></kbd>
-      </div>}
-    </div>
+    <li className={`result${selected ? " selected" : ""}`}>
+      <button type="button" className="result-main" aria-current={selected || undefined} onClick={onSelect}>
+        <Avatar card={card} role={role} />
+        <span className="result-summary">
+          <strong>{seeker ? job.title : candidate.name}</strong>
+          <span>{seeker ? recruiter.company : candidate.headline}<i />{subject.location || "Anywhere"}</span>
+        </span>
+        <span className="result-meta">
+          <span>{salary(subject, true)}</span>
+          <span>{seeker ? job.workMode : candidate.availability}</span>
+          {!!total && <span className="fit-count"><Sparkles />{sharedSkills.length}/{total} skills</span>}
+        </span>
+      </button>
+      <BookmarkButton card={card} {...save} />
+    </li>
   );
 }
 
-function skillLabel(card: Card) {
-  const count = card.job.skills.length;
-  return count ? `${card.sharedSkills.length} of ${count} ${count === 1 ? "skill" : "skills"} match` : "View requirements";
-}
-
-export function DiscoveryCard(props: CardActions & { card: Card; more: boolean; winter: boolean }) {
-  const { role, card, onDetails, more } = props;
-  const { job, candidate, recruiter } = card;
-  const jobView = role === "seeker";
-  const skills = jobView ? job.skills : candidate.skills;
-  const description = jobView ? job.description : candidate.about;
+function SkillFit({ card, role }: { card: Card; role: Role }) {
+  const { job, sharedSkills } = card;
+  if (!job.skills.length) return null;
+  const missing = job.skills.filter(skill => !sharedSkills.includes(skill));
+  const whose = role === "seeker" ? "your" : "the candidate’s";
   return (
-    <>
-      <div className={`deck ${more ? "stacked" : ""}`}>
-        <article className="listing" key={`${job.id}-${candidate.id}`} aria-live="polite">
-          <div className="cover">
-            <Image src={props.winter ? "/art/winter.webp" : job.cover || "/art/hero.webp"} alt="" fill unoptimized loading="eager" />
-            <BookmarkButton {...props} />
-          </div>
-          <div className="listing-body">
-            <div className="listing-byline">
-              <Avatar card={card} role={role} />
-              <div className="identity-copy">
-                <strong>{labelFor(card, role)}</strong>
-                <small>{jobView ? recruiter.industry : candidate.level}</small>
-              </div>
-              {jobView && <button className="recruiter" aria-label={`Meet ${recruiter.name}`} title={`Recruiter: ${recruiter.name}`} onClick={() => onDetails(card)}>
-                <Portrait name={recruiter.name} image={recruiter.avatar} />
-              </button>}
-            </div>
-            <h2>{jobView ? job.title : candidate.headline}</h2>
-            <Facts card={card} role={role} />
-            {description && <div className="summary">
-              <h3>{jobView ? "About the role" : "About me"}</h3>
-              <p>{description}</p>
-            </div>}
-            {skills.length > 0 && <Tags values={skills.length > 5 ? [...skills.slice(0, 5), `+${skills.length - 5}`] : skills} />}
-          </div>
-          <button className="listing-foot" onClick={() => onDetails(card)}>
-            <span className="row">{props.winter ? <Snowflake /> : <Sparkles />}{skillLabel(card)}<ChevronRight /></span>
-            <small>{jobView ? `Posted ${new Date(job.postedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "View profile"}</small>
-          </button>
-        </article>
+    <section className="skill-fit">
+      <div className="fit-heading">
+        <h3><Sparkles />Skill match</h3>
+        <span>{sharedSkills.length} of {job.skills.length}</span>
       </div>
-      <Decisions {...props} />
-    </>
+      <div className="tags">
+        {sharedSkills.map(skill => <span className="positive" key={skill}><Check />{skill}</span>)}
+        {missing.map(skill => (
+          <span className="missing" title={`Not listed on ${whose} profile`} key={skill}>
+            <Circle />{skill}<span className="sr-only"> not listed on {whose} profile</span>
+          </span>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -135,55 +102,124 @@ function BulletList({ title, items }: { title: string; items: string[] }) {
   return items.length > 0 && <section><h3>{title}</h3><ul>{items.map(item => <li key={item}>{item}</li>)}</ul></section>;
 }
 
-export function Details(props: CardActions & { card: Card; onClose: () => void; matched?: boolean }) {
-  const { card, role, onClose, matched } = props;
-  const { job, candidate, recruiter, sharedSkills } = card;
-  const jobView = role === "seeker";
-  const missing = job.skills.filter(skill => !sharedSkills.some(s => s.toLowerCase() === skill.toLowerCase()));
+function CandidateBody({ candidate, job }: Card) {
   const cv = /^https:\/\//i.test(candidate.cvUrl) && candidate.cvUrl;
+  const otherSkills = candidate.skills.filter(skill =>
+    !job.skills.some(required => required.toLowerCase() === skill.toLowerCase()));
   return (
-    <Modal variant="details-dialog" title={jobView ? "Job details" : "Candidate details"} onClose={onClose}>
-      <div className="dialog-body stack">
+    <>
+      {candidate.about && <section><h3>About {candidate.name.split(" ")[0]}</h3><p>{candidate.about}</p></section>}
+      {candidate.experience && <section><h3>Experience</h3><p>{candidate.experience}</p></section>}
+      {!!otherSkills.length && <section><h3>Other skills</h3><Tags values={otherSkills} /></section>}
+      <BulletList title="Qualifications" items={candidate.qualifications} />
+      <BulletList title="Achievements" items={candidate.achievements} />
+      {candidate.goals && <section><h3>What’s next for me</h3><p>{candidate.goals}</p></section>}
+      <section>
+        <h3>Preferences</h3>
+        <p>{[...candidate.workModes, ...candidate.jobTypes].join(" · ") || "Not specified"}</p>
+      </section>
+      {cv && <a href={cv} className="row link" target="_blank" rel="noreferrer"><FileText />Open CV<ExternalLink /></a>}
+    </>
+  );
+}
+
+function RoleBody({ job, recruiter }: Card) {
+  return (
+    <>
+      <section><h3>About the role</h3><p>{job.description}</p></section>
+      <BulletList title="What you’ll need" items={job.requirements} />
+      <BulletList title="Benefits" items={job.benefits} />
+      <section>
+        <h3>Meet the recruiter</h3>
         <div className="summary-row">
-          <Avatar role={role} card={card} />
-          <div>
-            <h2>{jobView ? job.title : candidate.name}</h2>
-            <p>{jobView ? recruiter.company : candidate.headline}</p>
-          </div>
-          {!matched && <BookmarkButton {...props} />}
+          <Portrait name={recruiter.name} image={recruiter.avatar} />
+          <div><strong>{recruiter.name}</strong><p>{recruiter.headline || recruiter.company}</p></div>
         </div>
-        <Facts card={card} role={role} />
-        <div className="skill-breakdown">
-          <strong className="row"><Sparkles />{skillLabel(card)}</strong>
-          {!jobView && <p>For {job.title}</p>}
-          {sharedSkills.length > 0 && <div className="tags">{sharedSkills.map(skill => <span key={skill}><CircleCheck />{skill}</span>)}</div>}
-          {missing.length > 0 && <p>Not listed on {jobView ? "your" : "the candidate’s"} profile: {missing.join(", ")}</p>}
+        {recruiter.about && <p>{recruiter.about}</p>}
+      </section>
+    </>
+  );
+}
+
+function BriefHeader({ card, role }: { card: Card; role: Role }) {
+  const { job, candidate, recruiter } = card;
+  const seeker = role === "seeker";
+  const subject = seeker ? job : candidate;
+  return (
+    <header className="brief-header">
+      <Motif company={recruiter.company} />
+      <div className="company-line">
+        <Avatar card={card} role={role} />
+        <div>
+          <strong>{labelFor(card, role)}</strong>
+          {seeker ? (
+            <p>{recruiter.industry}{recruiter.industry && <i />}Posted <time dateTime={job.postedAt}>
+              {new Date(job.postedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+            </time></p>
+          ) : <p>{candidate.level}<i />For {job.title}</p>}
         </div>
-        {jobView ? <>
-          <section><h3>About the role</h3><p>{job.description}</p></section>
-          <BulletList title="What you’ll need" items={job.requirements} />
-          <BulletList title="Benefits" items={job.benefits} />
-          <section>
-            <h3>Meet the recruiter</h3>
-            <div className="summary-row">
-              <Portrait name={recruiter.name} image={recruiter.avatar} />
-              <div><strong>{recruiter.name}</strong><p>{recruiter.headline || recruiter.company}</p></div>
-            </div>
-            {recruiter.about && <p>{recruiter.about}</p>}
-          </section>
-          <small className="row subtle"><Clock3 />Posted {new Date(job.postedAt).toLocaleDateString("en-GB", { dateStyle: "long" })}</small>
-        </> : <>
-          {candidate.about && <section><h3>About me</h3><p>{candidate.about}</p></section>}
-          <Tags values={candidate.skills} />
-          {candidate.experience && <section><h3>Experience</h3><p>{candidate.experience}</p></section>}
-          <BulletList title="Qualifications" items={candidate.qualifications} />
-          <BulletList title="Achievements" items={candidate.achievements} />
-          {candidate.goals && <section><h3>What’s next for me</h3><p>{candidate.goals}</p></section>}
-          <section><h3>Preferences</h3><p>{[...candidate.workModes, ...candidate.jobTypes].join(" · ")}</p></section>
-          {cv && <a href={cv} className="row link" target="_blank" rel="noreferrer"><FileText />Open CV<ExternalLink /></a>}
-        </>}
       </div>
-      {!matched && <div className="dialog-actions"><Decisions {...props} inDialog /></div>}
+      <h2>{seeker ? job.title : candidate.headline}</h2>
+      <div className="facts">
+        {subject.location && <span><MapPin />{subject.location}</span>}
+        {seeker ? <>
+          <span><Building2 />{job.workMode}</span>
+          <span><BriefcaseBusiness />{job.jobType}</span>
+        </> : <>
+          {candidate.availability && <span><CalendarDays />{candidate.availability}</span>}
+          {!!candidate.workModes.length && <span><Building2 />{candidate.workModes.join(" · ")}</span>}
+        </>}
+        <span className="pay"><Banknote />{salary(subject)}{!!(subject.salaryMin || subject.salaryMax) && <small>/ year</small>}</span>
+      </div>
+    </header>
+  );
+}
+
+type Back = { onBack: () => void; step: (amount: number) => void; index: number; count: number };
+
+export function Brief({ card, role, actions, navigation }: {
+  card: Card; role: Role; actions?: CardActions; navigation?: Back;
+}) {
+  return (
+    <article className="brief" aria-label={role === "seeker" ? "Job details" : "Candidate details"}>
+      {navigation && <div className="brief-back">
+        <button className="row" onClick={navigation.onBack}><ArrowLeft />Back to {role === "seeker" ? "jobs" : "candidates"}</button>
+        <span>{navigation.index + 1} of {navigation.count}</span>
+        <button className="icon-button" aria-label="Previous" disabled={!navigation.index} onClick={() => navigation.step(-1)}><ChevronLeft /></button>
+        <button className="icon-button" aria-label="Next" disabled={navigation.index + 1 === navigation.count} onClick={() => navigation.step(1)}><ChevronRight /></button>
+      </div>}
+      <div className="brief-scroll" tabIndex={0}>
+        <BriefHeader card={card} role={role} />
+        <div className="brief-body">
+          <SkillFit card={card} role={role} />
+          {role === "seeker" ? <RoleBody {...card} /> : <CandidateBody {...card} />}
+        </div>
+      </div>
+      {actions && <footer className="brief-actions">
+        <BookmarkButton card={card} {...actions} />
+        {actions.onUndo && <button className="icon-button mobile-undo" aria-label="Undo last decision" onClick={actions.onUndo}>
+          <Undo2 />
+        </button>}
+        {actions.onExpand && (
+          <button className="icon-button expand" title="Expand details (↑)" aria-label="Expand details" onClick={actions.onExpand}><Maximize2 /></button>
+        )}
+        <Button variant="outline" className="button pass" disabled={actions.busy} onClick={() => actions.onDecide(card, "pass")}>
+          <X />Pass<kbd><ArrowLeft /></kbd>
+        </Button>
+        <Button className="button primary" disabled={actions.busy} onClick={() => actions.onDecide(card, "interested")}>
+          <Heart />Interested<kbd><ArrowRight /></kbd>
+        </Button>
+      </footer>}
+    </article>
+  );
+}
+
+export function Details({ card, role, onClose, actions }: {
+  card: Card; role: Role; onClose: () => void; actions?: CardActions;
+}) {
+  return (
+    <Modal variant="details-dialog" title={role === "seeker" ? "Job details" : "Candidate details"} onClose={onClose}>
+      <Brief card={card} role={role} actions={actions} />
     </Modal>
   );
 }
@@ -199,8 +235,8 @@ export function MatchDialog({ match, onClose, onMessage }: {
         <Sparkles />
       </div>
       <p><strong>{match.candidate.name}</strong> and <strong>{match.recruiter.name}</strong> are both interested in <strong>{match.job.title}</strong> at {match.recruiter.company}.</p>
-      <button className="button primary" onClick={onMessage}>Send a message<ArrowRight /></button>
-      <button className="button" onClick={onClose}>Keep discovering</button>
+      <Button className="button primary" onClick={onMessage}>Send a message<ArrowRight /></Button>
+      <Button variant="outline" className="button" onClick={onClose}>Keep discovering</Button>
     </Modal>
   );
 }

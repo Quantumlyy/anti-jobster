@@ -1,10 +1,12 @@
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
 import { useState, type FormEvent } from "react";
-import Image from "next/image";
 import { BriefcaseBusiness, Check, MapPin, Pencil, Plus } from "lucide-react";
 import { jobTypes, levels, workModes, type Opening, type OpeningInput, type Profile, type Snapshot } from "@/lib/jobster";
 import { useJobster } from "@/lib/useJobster";
 import { Empty, Modal, Switch } from "./Controls";
-import { CompanyMark, Portrait } from "./Identity";
+import { CompanyMark, Motif, Portrait } from "./Identity";
 import { Choices } from "./Filters";
 import { salary, Tags } from "./Cards";
 
@@ -16,10 +18,10 @@ function SalaryFields({ initial }: { initial?: Opening | Profile }) {
   return (
     <div className="two-up">
       <label>Minimum (€/year)
-        <input type="number" name="salaryMin" min="0" defaultValue={initial?.salaryMin || ""} placeholder="50,000" />
+        <Input type="number" name="salaryMin" min="0" defaultValue={initial?.salaryMin || ""} placeholder="50,000" />
       </label>
       <label>Maximum (€/year)
-        <input type="number" name="salaryMax" min="0" defaultValue={initial?.salaryMax || ""} placeholder="75,000" />
+        <Input type="number" name="salaryMax" min="0" defaultValue={initial?.salaryMax || ""} placeholder="75,000" />
       </label>
     </div>
   );
@@ -28,7 +30,7 @@ function SalaryFields({ initial }: { initial?: Opening | Profile }) {
 function FieldList({ name, items, label }: { name: string; items?: string[]; label: string }) {
   return (
     <label>{label}
-      <textarea rows={3} name={name} defaultValue={items?.join("\n")} placeholder="One per line" />
+      <Textarea rows={3} name={name} defaultValue={items?.join("\n")} placeholder="One per line" />
     </label>
   );
 }
@@ -90,16 +92,16 @@ export function ProfilePage({ me, onSaved }: { me: Profile; onSaved: () => void 
             {seeker && <Switch checked={visible} label="Open to work" disabled={busy}
               onChange={() => setVisibilityEdit(visible === me.openToWork ? !visible : undefined)} />}
           </div>
-          <label>Display name<input {...field("name")} maxLength={80} required /></label>
+          <label>Display name<Input {...field("name")} maxLength={80} required /></label>
           {!seeker && <>
-            <label>Company<input {...field("company")} required /></label>
-            <label>Industry<input {...field("industry")} /></label>
+            <label>Company<Input {...field("company")} required /></label>
+            <label>Industry<Input {...field("industry")} /></label>
           </>}
-          <label>Professional headline<input {...field("headline")} required={seeker && visible} maxLength={140} /></label>
-          <label>City and country<input {...field("location")} /></label>
-          <label>About me<textarea {...field("about")} rows={4} /></label>
+          <label>Professional headline<Input {...field("headline")} required={seeker && visible} maxLength={140} /></label>
+          <label>City and country<Input {...field("location")} /></label>
+          <label>About me<Textarea {...field("about")} rows={4} /></label>
           {seeker && <label>Skills
-            <input name="skills" value={skills} onChange={e => setSkills(e.target.value)} placeholder="React, TypeScript, CSS" />
+            <Input name="skills" value={skills} onChange={e => setSkills(e.target.value)} placeholder="React, TypeScript, CSS" />
             <small>Separate skills with commas.</small>
           </label>}
         </section>
@@ -110,7 +112,7 @@ export function ProfilePage({ me, onSaved }: { me: Profile; onSaved: () => void 
               <label>Experience level
                 <select name="level" defaultValue={me.level}>{levels.map(level => <option key={level}>{level}</option>)}</select>
               </label>
-              <label>Availability<input name="availability" defaultValue={me.availability} placeholder="In 1 month" /></label>
+              <label>Availability<Input name="availability" defaultValue={me.availability} placeholder="In 1 month" /></label>
             </div>
             <Choices label="Work mode" values={workModes} selected={draft.workModes}
               onChange={modes => setDraft({ ...draft, workModes: modes })} />
@@ -120,19 +122,19 @@ export function ProfilePage({ me, onSaved }: { me: Profile; onSaved: () => void 
           </section>
           <section className="surface stack">
             <h2>Experience and CV</h2>
-            <label>Experience<textarea rows={4} name="experience" defaultValue={me.experience} /></label>
+            <label>Experience<Textarea rows={4} name="experience" defaultValue={me.experience} /></label>
             <FieldList label="Qualifications" name="qualifications" items={me.qualifications} />
             <FieldList label="Achievements" name="achievements" items={me.achievements} />
-            <label>What’s next for me<textarea rows={3} name="goals" defaultValue={me.goals} /></label>
-            <label>CV link<input name="cvUrl" type="url" placeholder="https://…" defaultValue={me.cvUrl} /></label>
+            <label>What’s next for me<Textarea rows={3} name="goals" defaultValue={me.goals} /></label>
+            <label>CV link<Input name="cvUrl" type="url" placeholder="https://…" defaultValue={me.cvUrl} /></label>
           </section>
         </>}
-        <div className="save-profile"><button disabled={busy} className="button primary"><Check />Save profile</button></div>
+        <div className="save-profile"><Button disabled={busy} className="button primary"><Check />Save profile</Button></div>
       </form>
       <aside className="preview">
         <h3>Profile preview</h3>
         <div className="surface">
-          <div className="cover"><Image src="/art/hero-2.webp" alt="" fill unoptimized /></div>
+          <Motif company={draft.company || "Forma"} />
           <div className="stack">
             <div className="summary-row">
               <Portrait name={draft.name} image={me.avatar} />
@@ -170,8 +172,8 @@ function OpeningDialog({ initial, onClose }: { initial?: Opening; onClose: () =>
     <Modal title={initial ? "Edit opening" : "New opening"} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="dialog-body stack">
-          <label>Job title<input name="title" required defaultValue={initial?.title} /></label>
-          <label>City and country<input name="location" required defaultValue={initial?.location} /></label>
+          <label>Job title<Input name="title" required defaultValue={initial?.title} /></label>
+          <label>City and country<Input name="location" required defaultValue={initial?.location} /></label>
           <div className="two-up">
             <label>Work mode
               <select name="workMode" defaultValue={initial?.workMode}>{workModes.map(value => <option key={value}>{value}</option>)}</select>
@@ -181,14 +183,14 @@ function OpeningDialog({ initial, onClose }: { initial?: Opening; onClose: () =>
             </label>
           </div>
           <SalaryFields initial={initial} />
-          <label>About the role<textarea name="description" rows={4} required defaultValue={initial?.description} /></label>
-          <label>Skills<input name="skills" placeholder="React, TypeScript, CSS" required defaultValue={initial?.skills.join(", ")} /></label>
+          <label>About the role<Textarea name="description" rows={4} required defaultValue={initial?.description} /></label>
+          <label>Skills<Input name="skills" placeholder="React, TypeScript, CSS" required defaultValue={initial?.skills.join(", ")} /></label>
           <FieldList label="Requirements" name="requirements" items={initial?.requirements} />
           <FieldList label="Benefits" name="benefits" items={initial?.benefits} />
         </div>
         <div className="dialog-actions">
           <Switch checked={active} onChange={() => setActive(!active)} label="Active" />
-          <button className="button primary" disabled={busy}>Save opening</button>
+          <Button className="button primary" disabled={busy}>Save opening</Button>
         </div>
       </form>
     </Modal>
@@ -200,14 +202,14 @@ export function Openings({ data, onDiscover, onProfile }: { data: Snapshot; onDi
   const [editing, setEditing] = useState<Opening | "new" | null>(null);
   if (!data.me.company) return (
     <Empty icon={BriefcaseBusiness} title="Add your company" text="Enter your company name before creating your first opening.">
-      <button className="button primary" onClick={onProfile}>Edit profile</button>
+      <Button className="button primary" onClick={onProfile}>Edit profile</Button>
     </Empty>
   );
   return (
     <section className="page stack narrow">
       <div className="page-heading">
         <h2>{data.me.company || "Your openings"}</h2>
-        <button className="button primary" onClick={() => setEditing("new")}><Plus />New opening</button>
+        <Button className="button primary" onClick={() => setEditing("new")}><Plus />New opening</Button>
       </div>
       {!data.openings.length && <Empty icon={BriefcaseBusiness} title="Find your first candidate" text="Add an active opening to start discovering people." />}
       {data.openings.map(job => (
@@ -218,15 +220,15 @@ export function Openings({ data, onDiscover, onProfile }: { data: Snapshot; onDi
               <h3>{job.title}</h3>
               <p>{job.location} · {job.workMode} · {job.jobType}</p>
             </div>
-            <strong className={job.active ? "link" : "subtle"}>{job.active ? "Active" : "Paused"}</strong>
+            <strong className={job.active ? "active-label" : "subtle"}>{job.active ? "Active" : "Paused"}</strong>
           </div>
           <p>{salary(job)}</p>
           <Tags values={job.skills} />
           <div className="page-heading">
-            <button className="button" onClick={() => setEditing(job)}><Pencil />Edit</button>
-            {job.active && <button className="button" disabled={busy} onClick={async () => {
+            <Button variant="outline" className="button" onClick={() => setEditing(job)}><Pencil />Edit</Button>
+            {job.active && <Button variant="outline" className="button" disabled={busy} onClick={async () => {
               if (job.id === data.activeOpeningId || await act({ type: "selectOpening", id: job.id })) onDiscover();
-            }}>Find candidates</button>}
+            }}>Find candidates</Button>}
           </div>
         </article>
       ))}

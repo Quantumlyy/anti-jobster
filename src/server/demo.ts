@@ -15,11 +15,10 @@ function candidate(name: string, photo: number, location: string, headline: stri
   };
 }
 
-function contact(company: string, name: string, photo: number, industry: string): Profile {
+function contact(company: string, name: string, photo: number, industry: string, about: string): Profile {
   return {
     ...blankProfile("recruiter"), company, name, avatar: portrait(photo),
-    headline: `Talent partner at ${company}`, industry,
-    about: `I work with the product and engineering teams at ${company}. Ask me about the team or the interview process.`,
+    headline: `Talent partner at ${company}`, industry, about,
   };
 }
 
@@ -33,9 +32,9 @@ export async function seedDemo(sql: Sql, space: string) {
     experience: "Frontend Developer · Alpine Labs · 2022 – Present\nBuilt a shared UI library and shipped a scheduling tool for distributed teams.",
     goals: "I'd like to own a product area with a small team and keep one foot in hands-on work.",
   });
-  const nina = contact("Forma", "Nina Kovač", 2, "Software development");
+  const nina = contact("Forma", "Nina Kovač", 2, "Software development",
+    "I hire for Forma’s design tools team. We start with a walkthrough of a project you’re proud of.");
   nina.location = "Maribor, Slovenia";
-  nina.about = "I hire for Forma’s design tools team. Our interview starts with a walkthrough of a project you’re proud of.";
   const candidates = [
     luka,
     candidate("Maja Horvat", 4, "Ljubljana, Slovenia", "Frontend Engineer",
@@ -55,14 +54,22 @@ export async function seedDemo(sql: Sql, space: string) {
   candidates[4].level = "Lead";
   candidates[4].salaryMax = 95000;
 
-  const orbit = contact("Orbit", "Oskar Meyer", 3, "Aerospace");
-  const layers = contact("Layers", "Frida Lind", 4, "Design tools");
-  const vertex = contact("Vertex", "Ravi Kumar", 5, "Data visualization");
-  const north = contact("Northlight Labs", "Livia Moser", 6, "Creative software");
-  const tide = contact("Tide Studio", "Noah Klein", 3, "Digital products");
-  const ember = contact("Ember", "Sofia Reyes", 4, "Climate tech");
-  const moss = contact("Moss", "Jonas Weber", 5, "Health tech");
-  const path = contact("Pathways", "Alice Ford", 6, "Education");
+  const orbit = contact("Orbit", "Oskar Meyer", 3, "Aerospace",
+    "I’ll introduce you to a flight operator so you can see the dashboard in use before the technical interview.");
+  const layers = contact("Layers", "Frida Lind", 4, "Design tools",
+    "Bring a component you built. A designer and an engineer will review it with you.");
+  const vertex = contact("Vertex", "Ravi Kumar", 5, "Data visualization",
+    "Our team likes to hear how you chose a chart and what people learned from it.");
+  const north = contact("Northlight Labs", "Livia Moser", 6, "Creative software",
+    "I recruit for the canvas team. We pair on a rendering problem instead of sending a take-home exercise.");
+  const tide = contact("Tide Studio", "Noah Klein", 3, "Digital products",
+    "I can walk you through the museum brief, delivery milestones and contract terms on our first call.");
+  const ember = contact("Ember", "Sofia Reyes", 4, "Climate tech",
+    "I’m happy to explain how our engineers work with city planners. Climate experience is optional.");
+  const moss = contact("Moss", "Jonas Weber", 5, "Health tech",
+    "We’ll agree on your clinic days together. I can arrange a visit to our Graz team before you decide.");
+  const path = contact("Pathways", "Alice Ford", 6, "Education",
+    "I run our internship program. School projects and self-taught examples are equally welcome.");
   const profiles = [...candidates, nina, orbit, layers, vertex, north, tide, ember, moss, path];
   for (const p of profiles) {
     const subject = p === luka || p === nina ? "preview" : p.id;
@@ -72,36 +79,63 @@ export async function seedDemo(sql: Sql, space: string) {
 
   const jobs: Opening[] = [];
   function job(owner: Profile, title: string, location: string, workMode: WorkMode, jobType: JobType,
-    min: number, max: number, stack: string[], description: string) {
+    min: number, max: number, stack: string[], description: string, requirements: string[], benefits: string[]) {
     const job: Opening = {
       id: crypto.randomUUID(), recruiterId: owner.id, title, location, workMode, jobType,
       salaryMin: min, salaryMax: max, skills: stack, description, active: true,
       postedAt: ago(jobs.length + 1), cover: ["/art/hero.webp", "/art/hero-2.webp", "/art/hero-3.webp"][jobs.length % 3],
-      requirements: [`Hands-on experience with ${stack.slice(0, 2).join(" and ")}.`, "A portfolio or project you can walk the team through."],
-      benefits: ["Flexible working hours", "Annual learning budget", "Equipment of your choice"],
+      requirements, benefits,
     };
     jobs.push(job);
     return job;
   }
   const forma = job(nina, "Senior Frontend Developer", "Maribor, Slovenia", "Hybrid", "Full-time", 65000, 85000, skills,
-    "Build collaborative design tools used by thousands of architects. Work closely with designers to shape the future of our web platform.");
-  forma.requirements.push("Enjoy mentoring engineers and taking ownership of an accessible component library.");
+    "Build the editor architects use to review floor plans together. You’ll lead the frontend work on live annotations, from the first prototype to keyboard navigation.",
+    ["Shipped a complex React and TypeScript app", "Built accessible components with designers", "Mentored engineers through code reviews"],
+    ["Three remote days a week", "€1,500 annual learning budget", "28 days of paid leave"]);
   job(north, "Frontend Engineer", "Vienna, Austria", "Remote", "Full-time", 70000, 92000,
-    ["React", "TypeScript", "Canvas", "GraphQL"], "Make our multiplayer whiteboard feel as natural as drawing on paper, even with dozens of people on the same canvas.");
+    ["React", "TypeScript", "Canvas", "GraphQL"],
+    "Keep our shared whiteboard responsive when dozens of people draw at once. Your first project is smoothing pen strokes on older tablets.",
+    ["Profiled rendering performance in a browser", "Worked with Canvas or another drawing API"],
+    ["€900 home studio allowance", "Twice-yearly Vienna meetups", "No meetings on Fridays"]);
   job(tide, "Design Engineer", "Ljubljana, Slovenia", "Hybrid", "Contract", 58000, 74000,
-    ["Figma", "React", "CSS", "Storybook"], "Partner with a small studio to create a shared design system for museums and cultural institutions.");
+    ["Figma", "React", "CSS", "Storybook"],
+    "Turn exhibition prototypes into a shared set of components for three museums. You’ll deliver the first collection pages and document the patterns for their teams.",
+    ["Translated Figma layouts into responsive React components", "Documented component states in Storybook"],
+    ["Six-month initial contract", "Paid museum visits", "Choice of studio days"]);
   job(ember, "Full Stack Developer", "Berlin, Germany", "Remote", "Full-time", 75000, 100000,
-    ["Next.js", "TypeScript", "Node.js", "SQL"], "Help city planners see the impact of building retrofits on neighborhood energy use.");
+    ["Next.js", "TypeScript", "Node.js", "SQL"],
+    "Help city planners compare the energy savings of different building upgrades. Own a feature from the SQL query to the neighborhood map.",
+    ["Designed APIs in Node.js", "Optimized SQL queries on large datasets", "Built data-heavy interfaces in Next.js"],
+    ["Monthly coworking credit", "Public transport pass", "Five paid volunteering days"]);
   job(moss, "UI Developer", "Graz, Austria", "On-site", "Part-time", 35000, 48000,
-    ["JavaScript", "CSS", "Vue"], "Simplify the daily appointment board for nurses, clinicians and their patients.");
+    ["JavaScript", "CSS", "Vue"],
+    "Work alongside nurses in Graz to simplify the clinic’s appointment board. Start with a faster way to reschedule a visit without losing the day’s overview.",
+    ["Built forms and tables in Vue", "Tested workflows with keyboard-only users"],
+    ["Predictable 24-hour week", "Subsidized lunches", "On-site childcare"]);
   job(path, "Web Developer", "Prague, Czechia", "Remote", "Internship", 24000, 30000,
-    ["HTML", "CSS", "React"], "Work with a mentor on interactive lessons for people learning to code.");
+    ["HTML", "CSS", "React"],
+    "Pair with a mentor to build short coding exercises. Watch learners try your work and use their questions to improve the hints.",
+    ["Built a webpage with HTML and CSS", "Can explain a small React project"],
+    ["Weekly one-to-one mentoring", "Loaner laptop", "Hours arranged around classes"]);
   job(nina, "Product Designer", "Maribor, Slovenia", "Hybrid", "Full-time", 53000, 70000,
-    ["Figma", "Prototyping", "Research", "CSS"], "Rethink how architects review shared floor plans and give each other feedback.");
+    ["Figma", "Prototyping", "Research", "CSS"],
+    "Observe how architects review revisions, then prototype a clearer way to compare plans and resolve comments with clients.",
+    ["Led user interviews and usability tests", "Prototyped multi-step workflows in Figma"],
+    ["Three remote days a week", "Design conference pass", "28 days of paid leave"]);
   const recent = [
-    job(orbit, "Frontend Engineer", "Munich, Germany", "Remote", "Full-time", 68000, 88000, ["React", "TypeScript"], "Build a live dashboard for small satellite operators."),
-    job(layers, "Design Engineer", "Stockholm, Sweden", "Hybrid", "Full-time", 62000, 79000, ["CSS", "React"], "Create a more expressive interface for our design library."),
-    job(vertex, "Senior UI Engineer", "Vienna, Austria", "Remote", "Full-time", 72000, 96000, ["React", "CSS"], "Bring complex datasets to life with interactive charts."),
+    job(orbit, "Frontend Engineer", "Munich, Germany", "Remote", "Full-time", 68000, 88000, ["React", "TypeScript"],
+      "Help satellite operators spot a missed signal. Build a live timeline that stays legible through bursts of telemetry.",
+      ["Handled streaming updates in React", "Tested interfaces for interrupted connections"],
+      ["Paid satellite operations training", "Quarterly team trips to Munich"]),
+    job(layers, "Design Engineer", "Stockholm, Sweden", "Hybrid", "Full-time", 62000, 79000, ["CSS", "React"],
+      "Build a preview tool that lets teams check color and spacing changes across a whole design library before publishing.",
+      ["Maintained CSS design tokens", "Built visual regression tests for React components"],
+      ["Studio materials budget", "Monthly prototype days", "Wellness allowance"]),
+    job(vertex, "Senior UI Engineer", "Vienna, Austria", "Remote", "Full-time", 72000, 96000, ["React", "CSS"],
+      "Make financial reports easier to explore. Design linked charts and accessible tables with analysts who use them every day.",
+      ["Built interactive charts for production", "Designed accessible alternatives to visual data"],
+      ["Data visualization training", "Four-day summer weeks", "Pension contributions"]),
   ];
   for (const opening of jobs) {
     await sql.query("insert into jobster.openings values ($1,$2,$3)", [opening.id, opening.recruiterId, opening]);

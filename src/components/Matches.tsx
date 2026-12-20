@@ -1,3 +1,5 @@
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, MessageCircle, Send } from "lucide-react";
 import type { Match, Role, Snapshot } from "@/lib/jobster";
@@ -61,9 +63,9 @@ function Conversation({ match, role, onBack, onDetails }: {
           setDraft(current => current === draft ? "" : current);
         }
       }}>
-        <input type="text" aria-label="Message" placeholder="Write a message…" value={draft}
+        <Input type="text" aria-label="Message" placeholder="Write a message…" value={draft}
           maxLength={2000} onChange={event => setDraft(event.target.value)} />
-        <button aria-label="Send message" disabled={busy || !draft.trim()} className="button primary"><Send /></button>
+        <Button aria-label="Send message" disabled={busy || !draft.trim()} className="button primary"><Send /></Button>
       </form>
     </section>
   );
@@ -77,12 +79,13 @@ export function Matches({ data, current, onSelect, onDetails, onDiscover }: {
   const selected = matches.find(match => current === match.id);
   if (!matches.length) {
     return <Empty icon={MessageCircle} title="No matches yet" text="When you’re both interested, your conversation will appear here.">
-      <button className="button primary" onClick={onDiscover}>Discover</button>
+      <Button className="button primary" onClick={onDiscover}>Discover</Button>
     </Empty>;
   }
   return (
-    <div className={`inbox surface ${selected ? "chat-open" : ""}`}>
+    <div className={`inbox workspace surface ${selected ? "chat-open" : ""}`}>
       <div className="threads">
+        <h1>Matches</h1>
         {matches.map(match => (
           <button key={match.id} className="recent-item" aria-current={selected?.id === match.id || undefined}
             onClick={() => onSelect(match.id)}>

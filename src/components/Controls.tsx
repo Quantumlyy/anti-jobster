@@ -1,6 +1,8 @@
 import { X, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useJobster } from "@/lib/useJobster";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { Switch as Toggle } from "./ui/switch";
 
 export function ErrorNotice() {
   const { error, clearError } = useJobster();
@@ -16,30 +18,34 @@ export function Modal({ title, children, onClose, variant = "" }: {
   onClose: () => void;
   variant?: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const label = useId();
-
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  const opener = useRef<HTMLElement | null>(null);
 
   return (
-    <dialog ref={ref} className={variant} onCancel={onClose} aria-labelledby={label}
-      onClick={event => {
-        if (event.target !== event.currentTarget) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-            event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
-      }}>
-      <header className="dialog-heading">
-        <h2 id={label}>{title}</h2>
-        <button className="icon-button" onClick={onClose} aria-label="Close"><X /></button>
-      </header>
-      <ErrorNotice />
-      {children}
-    </dialog>
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className={`modal ${variant}`} aria-describedby={undefined} showCloseButton={false}
+        onOpenAutoFocus={() => {
+          const active = document.activeElement;
+          opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+        }}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          if (document.querySelector('[role="dialog"]')) return;
+          const trigger = opener.current;
+          if (trigger?.isConnected && !trigger.matches(":disabled")) trigger.focus({ preventScroll: true });
+          if (document.activeElement === document.body) {
+            const fallback = document.querySelector<HTMLElement>(".reading .brief-back button, .compare:not(.reading) .selected .result-main")
+              ?? document.querySelector<HTMLElement>("main button:not(:disabled)") ?? document.querySelector<HTMLElement>(".brand-button");
+            fallback?.focus();
+          }
+        }}>
+        <DialogHeader className="dialog-heading">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogClose aria-label="Close"><X /></DialogClose>
+        </DialogHeader>
+        <ErrorNotice />
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -50,8 +56,9 @@ export function Switch({ checked, onChange, disabled, label }: {
   label: string;
 }) {
   return (
-    <button type="button" role="switch" className="switch" disabled={disabled}
-      aria-checked={checked} onClick={onChange}>{label}<span aria-hidden="true" /></button>
+    <label className="switch">{label}
+      <Toggle aria-label={label} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </label>
   );
 }
 

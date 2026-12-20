@@ -1,3 +1,5 @@
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { jobTypes, workModes, type Card, type Role } from "@/lib/jobster";
@@ -64,12 +66,12 @@ export function FilterDialog({ role, cards, filters, onApply, onClose }: {
         <div className="dialog-body stack">
           <label>Search
             <span className="search-field"><Search />
-              <input type="search" placeholder={role === "seeker" ? "Job title, company or skill" : "Name, job title or skill"}
+              <Input type="search" placeholder={role === "seeker" ? "Job title, company or skill" : "Name, job title or skill"}
                 value={draft.query} onChange={event => setDraft({ ...draft, query: event.target.value })} />
             </span>
           </label>
           <label>Location
-            <input placeholder="City or country" value={draft.location}
+            <Input placeholder="City or country" value={draft.location}
               onChange={event => setDraft({ ...draft, location: event.target.value })} />
           </label>
           <Choices label="Work mode" values={workModes} selected={draft.modes}
@@ -77,13 +79,13 @@ export function FilterDialog({ role, cards, filters, onApply, onClose }: {
           <Choices label="Employment type" values={jobTypes} selected={draft.types}
             onChange={types => setDraft({ ...draft, types })} />
           <label>{role === "seeker" ? "Minimum salary" : "Maximum budget"} (€/year)
-            <input type="number" min="0" max="99999999" placeholder="Any" value={draft.salary}
+            <Input type="number" min="0" max="99999999" placeholder="Any" value={draft.salary}
               onChange={event => setDraft({ ...draft, salary: event.target.value })} />
           </label>
         </div>
         <div className="dialog-actions">
           <button type="button" className="link" onClick={() => setDraft(initialFilters)}>Reset all</button>
-          <button className="button primary">Show {total} {total === 1 ? "result" : "results"}</button>
+          <Button className="button primary">Show {total} {total === 1 ? "result" : "results"}</Button>
         </div>
       </form>
     </Modal>

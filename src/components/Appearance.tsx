@@ -1,6 +1,5 @@
-import Image from "next/image";
 import { useState } from "react";
-import { Check, Snowflake, Sun } from "lucide-react";
+import { Check, Moon, Snowflake } from "lucide-react";
 import { isFeatureEnabled } from "@/lib/constants";
 
 export function useAppearance(accountKey: string) {
@@ -32,8 +31,10 @@ export function Appearance({ available, winter, choose }: ReturnType<typeof useA
       <div className="two-up">
         {[false, true].map(seasonal => (
           <button key={String(seasonal)} aria-pressed={winter === seasonal} onClick={() => choose(seasonal)}>
-            <Image src={`/art/${seasonal ? "winter" : "hero"}.webp`} alt="" width={336} height={84} unoptimized />
-            <span>{seasonal ? <Snowflake /> : <Sun />}{seasonal ? "Winter" : "Standard"}{winter === seasonal && <Check />}</span>
+            <span className={`swatch ${seasonal ? "ice" : ""}`} aria-hidden="true">
+              <span /><span /><span />
+            </span>
+            <span>{seasonal ? <Snowflake /> : <Moon />}{seasonal ? "Winter" : "Standard"}{winter === seasonal && <Check />}</span>
           </button>
         ))}
       </div>
